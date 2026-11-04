@@ -9,6 +9,13 @@
 // reconnect cycle stranded one idle Postgres connection until the connection
 // pool was exhausted and QR pairing stopped working.
 //
+// Change: StartClient now calls store.SetWAVersion with the version it just
+// resolved (env vars or WhatsApp Web). The original code only set
+// store.DeviceProps.Version, used in the registration payload, while the
+// handshake kept advertising the version compiled into whatsmeow — so the
+// server rejected the client with "Client outdated (405)" and no setting could
+// change it (DENT-506). Ported from evolution-foundation/evolution-go#227.
+//
 // Licensed under the Apache License, Version 2.0 — see LICENSE.
 
 package whatsmeow_service
@@ -464,6 +471,25 @@ func (w whatsmeowService) StartClient(cd *ClientData) {
 			store.DeviceProps.Version.Secondary = proto.Uint32(uint32(version.Minor))
 			store.DeviceProps.Version.Tertiary = proto.Uint32(uint32(version.Patch))
 		}
+	}
+
+	// DENT-506: aplica a versao resolvida acima tambem no handshake.
+	//
+	// O bloco acima so preenche store.DeviceProps.Version, que entra no payload
+	// de registro/pareamento. Quem o servidor valida ao (re)conectar e
+	// store.GetWAVersion(), o default compilado na lib — por isso o log dizia
+	// "Setting whatsapp version from web to 2.3000.1053042667" e a conexao
+	// morria logo depois com "Client outdated (405) connect failure (client
+	// version: 2.3000.1042386815)": a versao buscada nunca chegava ao handshake.
+	//
+	// Com SetWAVersion aqui, WHATSAPP_VERSION_MAJOR/MINOR/PATCH (ou a versao
+	// lida do WhatsApp Web) passam a valer de fato, e um 405 futuro vira ajuste
+	// de env var em vez de bump de dependencia + rebuild da imagem.
+	//
+	// Portado de evolution-foundation/evolution-go#227, que segue aberto.
+	if version.Major > 0 && version.Minor > 0 && version.Patch > 0 {
+		store.SetWAVersion(store.WAVersionContainer{uint32(version.Major), uint32(version.Minor), uint32(version.Patch)})
+		w.loggerWrapper.GetLogger(cd.Instance.Id).LogInfo("[%s] Applied whatsmeow store.SetWAVersion to %s", cd.Instance.Id, store.GetWAVersion().String())
 	}
 
 	// 🔒 FIX: Sempre criar logger, mesmo que WaDebug esteja vazio
