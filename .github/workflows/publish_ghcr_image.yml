@@ -4,7 +4,7 @@
 # repo e deve ser desabilitado pela aba Actions (sem editar o arquivo, para nao
 # criar divergencia a rebasear a cada versao nova do fornecedor):
 #
-#   - Publica em ghcr.io/saphiracode, nao no Docker Hub do fornecedor.
+#   - Publica em ghcr.io/saphira-tech, nao no Docker Hub do fornecedor.
 #   - Dispara em tag, nao em push para main. Publicar e ato deliberado, e a tag
 #     e o que os manifests do d360-backend referenciam.
 #   - Constroi apenas linux/arm64, em runner arm64 nativo. O no do k8s (Ampere,
@@ -39,8 +39,8 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          # Minusculas: o GHCR rejeita maiusculas no nome e a org e "SaphiraCode".
-          images: ghcr.io/saphiracode/evolution-go
+          # Minusculas: o GHCR rejeita maiusculas no nome e a org e "Saphira-Tech".
+          images: ghcr.io/saphira-tech/evolution-go
           # Tag v0.7.2-dent248.1 vira imagem 0.7.2-dent248.1.
           tags: |
             type=match,pattern=v(.*),group=1
@@ -80,4 +80,4 @@ jobs:
             VERSION=${{ steps.meta.outputs.version }}
 
       - name: Image digest
-        run: echo "ghcr.io/saphiracode/evolution-go@${{ steps.build.outputs.digest }}"
+        run: echo "ghcr.io/saphira-tech/evolution-go@${{ steps.build.outputs.digest }}"
